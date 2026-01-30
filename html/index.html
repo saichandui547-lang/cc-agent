@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agentic AI - Planner & Executer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* Fallback for icon font if needed, using simple SVGs for now or Unicode */
+    </style>
+</head>
+<body>
+    <div class="app-background"></div>
+    <div class="scanline"></div>
+
+    <header class="app-header">
+        <div class="logo">
+            <span class="icon">Model</span>
+            <h1>Agentic<span class="highlight">Flow</span></h1>
+        </div>
+        <div class="status-indicator">
+            <span class="status-dot"></span>
+            System Online
+        </div>
+    </header>
+
+    <main class="main-layout">
+        <!-- Input Section -->
+        <section class="panel input-panel">
+            <div class="panel-header">
+                <h2>User Intent</h2>
+            </div>
+            <div class="chat-container" id="chatContainer">
+                <!-- Messages will appear here -->
+                <div class="message system-message">
+                    Ready for instructions. Ask me to query data.
+                </div>
+            </div>
+            <div class="input-area">
+                <input type="text" id="userInput" placeholder="Ex: Show me active users from last week..." autocomplete="off">
+                <button id="sendBtn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                </button>
+            </div>
+        </section>
+
+        <!-- Planner Section -->
+        <section class="panel planner-panel">
+            <div class="panel-header">
+                <h2>Planner Agent</h2>
+                <span class="badge planner-badge">Thinking</span>
+            </div>
+            <div class="steps-container" id="plannerSteps">
+                <!-- Steps injected here -->
+                <div class="empty-state">Waiting for input...</div>
+            </div>
+        </section>
+
+        <!-- Executer Section -->
+        <section class="panel executer-panel">
+            <div class="panel-header">
+                <h2>Executer Agent</h2>
+                <span class="badge executer-badge">Idle</span>
+            </div>
+            <div class="code-block-container">
+                <div class="code-label">Generative SQL</div>
+                <pre class="code-block"><code id="sqlOutput">-- SQL Query will appear here</code></pre>
+            </div>
+            <div class="results-container" id="resultsContainer">
+                <!-- Table results here -->
+            </div>
+        </section>
+    </main>
+
+    <script type="module" src="main.js"></script>
+</body>
+</html>
