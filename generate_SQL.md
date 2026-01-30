@@ -12,7 +12,7 @@ Generate a SQL query to detect data issues based strictly on the given context.
 {{DB_PLATFORM}}
 
 # Database Schema
-{{DB_SCHEMA}}
+DBO
 
 # Business Rules (from knowledge base)
 {{RAG_CONTEXT}}
@@ -33,5 +33,5 @@ EXAMPLE QUERIES:
 - Do NOT assume missing columns or tables
 
 # Output Format (MANDATORY)
-Return ONLY valid SQL enclosed within triple backticks.
+Return ONLY valid SQL.
 No explanation or additional text.

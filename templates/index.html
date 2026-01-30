@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agentic AI - Planner & Executer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Space+Mono:wght@400;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0a0e17;
+            --bg-panel: rgba(20, 25, 40, 0.6);
+            --primary: #4cc9f0;
+            --primary-glow: rgba(76, 201, 240, 0.4);
+            --secondary: #7209b7;
+            --accent: #f72585;
+            --text-main: #e0e6ed;
+            --text-muted: #94a3b8;
+            --border-color: rgba(255, 255, 255, 0.1);
+
+            --font-heading: 'Outfit', sans-serif;
+            --font-mono: 'Space Mono', monospace;
+
+            --glass-blur: 12px;
+            --panel-radius: 16px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-heading);
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            overflow: hidden;
+            /* App-like feel */
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Background Effects */
+        .app-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background:
+                radial-gradient(circle at 10% 20%, rgba(114, 9, 183, 0.2) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(76, 201, 240, 0.15) 0%, transparent 40%);
+        }
+
+        .scanline {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, transparent 50%, rgba(0, 0, 0, 0.3) 50%);
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 900;
+            opacity: 0.15;
+        }
+
+        /* Header */
+        .app-header {
+            height: 70px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 2rem;
+            border-bottom: 1px solid var(--border-color);
+            background: rgba(10, 14, 23, 0.8);
+            backdrop-filter: blur(10px);
+            flex-shrink: 0;
+        }
+
+        .logo h1 {
+            font-weight: 600;
+            font-size: 1.5rem;
+            letter-spacing: -0.5px;
+        }
+
+        .highlight {
+            color: var(--primary);
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: #0f0;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #0f0;
+            animation: pulse 2s infinite;
+        }
+
+        /* Main Layout */
+        .main-layout {
+            display: grid;
+            grid-template-columns: 350px 1fr 1fr;
+            gap: 1.5rem;
+            padding: 1.5rem;
+            height: calc(100vh - 70px);
+            overflow: hidden;
+        }
+
+        /* Panels */
+        .panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: var(--panel-radius);
+            backdrop-filter: blur(var(--glass-blur));
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: transform 0.3s ease, border-color 0.3s ease;
+        }
+
+        .panel:hover {
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .panel-header {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .panel h2 {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Badges */
+        .badge {
+            font-size: 0.7rem;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .planner-badge {
+            background: rgba(247, 37, 133, 0.2);
+            color: var(--accent);
+        }
+
+        .executer-badge {
+            background: rgba(76, 201, 240, 0.2);
+            color: var(--primary);
+        }
+
+        /* Chat Container */
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .message {
+            padding: 12px 16px;
+            border-radius: 12px;
+            max-width: 90%;
+            font-size: 0.95rem;
+            line-height: 1.4;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .system-message {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-muted);
+            align-self: flex-start;
+            border-bottom-left-radius: 2px;
+        }
+
+        .user-message {
+            background: linear-gradient(135deg, var(--secondary), var(--accent));
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 2px;
+            box-shadow: 0 4px 15px rgba(247, 37, 133, 0.3);
+        }
+
+        /* Input Area */
+        .input-area {
+            padding: 1rem;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            gap: 10px;
+        }
+
+        input {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border-color);
+            padding: 12px 16px;
+            border-radius: 8px;
+            color: white;
+            font-family: var(--font-heading);
+            transition: all 0.2s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 15px var(--primary-glow);
+        }
+
+        button {
+            background: var(--primary);
+            border: none;
+            border-radius: 8px;
+            width: 44px;
+            color: #0a0e17;
+            cursor: pointer;
+            transition: transform 0.1s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        /* Planner Visuals */
+        .steps-container {
+            padding: 1.5rem;
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .step-card {
+            background: rgba(255, 255, 255, 0.03);
+            border-left: 3px solid var(--accent);
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border-radius: 0 8px 8px 0;
+            opacity: 0;
+            transform: translateX(-10px);
+            animation: slideIn 0.4s forwards;
+        }
+
+        .step-card.active {
+            background: rgba(247, 37, 133, 0.1);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .step-title {
+            font-weight: 600;
+            margin-bottom: 4px;
+            color: var(--text-main);
+        }
+
+        .step-desc {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        /* Executer Visuals */
+        .code-block-container {
+            padding: 1rem;
+            background: #0d1117;
+            /* GitHub darkish */
+            margin: 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .code-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+        }
+
+        pre {
+            color: #58a6ff;
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            white-space: pre-wrap;
+            overflow-x: auto;
+        }
+
+        .results-container {
+            flex: 1;
+            padding: 0 1rem 1rem 1rem;
+            overflow: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        th {
+            text-align: left;
+            padding: 12px;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        tr:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        /* Utils */
+        .empty-state {
+            text-align: center;
+            color: var(--text-muted);
+            margin-top: 2rem;
+            font-style: italic;
+        }
+
+        /* Animations */
+        @keyframes pulse {
+            0% {
+                opacity: 1;
+                box-shadow: 0 0 0 0 rgba(76, 201, 240, 0.4);
+            }
+
+            70% {
+                opacity: 0.7;
+                box-shadow: 0 0 0 10px rgba(76, 201, 240, 0);
+            }
+
+            100% {
+                opacity: 1;
+                box-shadow: 0 0 0 0 rgba(76, 201, 240, 0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideIn {
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-background"></div>
+    <div class="scanline"></div>
+
+    <header class="app-header">
+        <div class="logo">
+            <span class="icon">Model</span>
+            <h1>Agentic<span class="highlight">Flow</span></h1>
+        </div>
+        <div class="status-indicator">
+            <span class="status-dot"></span>
+            System Online
+        </div>
+    </header>
+
+    <main class="main-layout">
+        <!-- Input Section -->
+        <section class="panel input-panel">
+            <div class="panel-header">
+                <h2>User Intent</h2>
+            </div>
+            <div class="chat-container" id="chatContainer">
+                <!-- Messages will appear here -->
+                <div class="message system-message">
+                    Ready for instructions. Ask me to query data.
+                </div>
+            </div>
+            <div class="input-area">
+                <input type="text" id="userInput" placeholder="Ex: Show me active users from last week..."
+                    autocomplete="off">
+                <button id="sendBtn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                </button>
+            </div>
+        </section>
+
+        <!-- Planner Section -->
+        <section class="panel planner-panel">
+            <div class="panel-header">
+                <h2>Planner Agent</h2>
+                <span class="badge planner-badge">Thinking</span>
+            </div>
+            <div class="steps-container" id="plannerSteps">
+                <!-- Steps injected here -->
+                <div class="empty-state">Waiting for input...</div>
+            </div>
+        </section>
+
+        <!-- Executer Section -->
+        <section class="panel executer-panel">
+            <div class="panel-header">
+                <h2>Executer Agent</h2>
+                <span class="badge executer-badge">Idle</span>
+            </div>
+            <div class="code-block-container">
+                <div class="code-label">Generative SQL</div>
+                <pre class="code-block"><code id="sqlOutput">-- SQL Query will appear here</code></pre>
+            </div>
+            <div class="results-container" id="resultsContainer">
+                <!-- Table results here -->
+            </div>
+        </section>
+    </main>
+    <script>
+        const executer = {
+            /**
+             * Generate a Mock SQL Query based on input.
+             * @param {string} input 
+             * @returns {string} SQL Query
+             */
+            generateSQL: (input) => {
+                const lower = input.toLowerCase();
+
+                if (lower.includes("user") || lower.includes("sign up")) {
+                    return `SELECT id, email, signup_date, status \nFROM users \nWHERE signup_date >= DATE('now', '-1 day') \nORDER BY signup_date DESC \nLIMIT 50;`;
+                }
+
+                if (lower.includes("revenue") || lower.includes("sales")) {
+                    return `SELECT SUM(amount) as total_revenue, currency, date_trunc('day', created_at) as day \nFROM transactions \nWHERE created_at > NOW() - INTERVAL '7 days' \nGROUP BY 2, 3 \nORDER BY 3 DESC;`;
+                }
+
+                // Default
+                return `SELECT * \nFROM analytics_events \nWHERE event_type = 'page_view' \n  AND timestamp > NOW() - INTERVAL '1 hour' \nLIMIT 100;`;
+            },
+
+            /**
+             * Generate Mock Results.
+             * @param {string} input 
+             * @returns {Array<Object>} List of rows
+             */
+            execute: async (input) => {
+                // Simulate network delay if called directly, but main.js handles visual delays.
+                const lower = input.toLowerCase();
+
+                if (lower.includes("user")) {
+                    return [
+                        { id: 10234, email: "alex.doe@example.com", signup_date: "2023-10-24 08:30:00", status: "Active" },
+                        { id: 10235, email: "jane.smith@test.co", signup_date: "2023-10-24 09:15:22", status: "Pending" },
+                        { id: 10236, email: "robot_x@bot.net", signup_date: "2023-10-24 10:05:01", status: "Banned" },
+                        { id: 10237, email: "sarah.j@design.studio", signup_date: "2023-10-24 11:20:45", status: "Active" },
+                    ];
+                }
+
+                if (lower.includes("revenue")) {
+                    return [
+                        { total_revenue: 12500.50, currency: "USD", day: "2023-10-24" },
+                        { total_revenue: 9800.00, currency: "USD", day: "2023-10-23" },
+                        { total_revenue: 11200.25, currency: "USD", day: "2023-10-22" },
+                    ];
+                }
+
+                return [
+                    { event_id: "evt_998877", event_type: "page_view", page: "/pricing", timestamp: "14:05:00" },
+                    { event_id: "evt_998878", event_type: "click", element: "signup_btn", timestamp: "14:05:02" },
+                    { event_id: "evt_998879", event_type: "page_view", page: "/checkout", timestamp: "14:05:05" },
+                ];
+            }
+        };
+        const planner = {
+            /**
+             * Analyze the user request and generate a plan.
+             * @param {string} input - User natural language query
+             * @returns {Array<string>} - List of planning steps
+             */
+            plan: (input) => {
+                const steps = [
+                    "Analyze user intent and entity extraction",
+                    "Identify target database tables",
+                    "Check for necessary filters and time ranges",
+                    "Formulate SQL query structure",
+                    "Validate against schema constraints"
+                ];
+
+                // Add dynamic steps based on input
+                const lowerInput = input.toLowerCase();
+
+                if (lowerInput.includes("user") || lowerInput.includes("customer")) {
+                    steps.splice(2, 0, "Resolve 'user' entity dependencies (Profiles, Auth logs)");
+                }
+
+                if (lowerInput.includes("revenue") || lowerInput.includes("sales")) {
+                    steps.splice(2, 0, "Locate financial records and transaction tables");
+                    steps.push("Apply currency formatting to results");
+                }
+
+                if (lowerInput.includes("yesterday") || lowerInput.includes("last week")) {
+                    steps.splice(3, 0, "Calculate date range for temporal filtering");
+                }
+
+                return steps;
+            }
+        };
+
+
+        // DOM Elements
+        const userInput = document.getElementById('userInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const chatContainer = document.getElementById('chatContainer');
+        const plannerSteps = document.getElementById('plannerSteps');
+        const sqlOutput = document.getElementById('sqlOutput');
+        const resultsContainer = document.getElementById('resultsContainer');
+
+        // State
+        let isProcessing = false;
+
+        // Event Listeners
+        sendBtn.addEventListener('click', handleUserRequest);
+        userInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') handleUserRequest();
+        });
+
+        async function handleUserRequest() {
+            const text = userInput.value.trim();
+            if (!text || isProcessing) return;
+
+            isProcessing = true;
+            userInput.value = '';
+
+            // 1. Add User Message
+            addMessage(text, 'user');
+
+            // 2. Reset Panels
+            resetPanels();
+
+            // 3. Planner Phase - Call Real API
+            const plannerResponse = await callPlannerAPI(text);
+
+            if (plannerResponse.status === 'SUCCESS') {
+                // Parse the planner steps from response
+                const stepsText = JSON.parse(plannerResponse.planner_steps);
+                const steps = stepsText.steps.filter(s => s.description.trim());
+
+                for (let i = 0; i < steps.length; i++) {
+                    await delay(300);
+                    addStep(steps[i].description, i + 1);
+                }
+
+                await delay(500);
+                document.querySelector('.planner-badge').textContent = 'Complete';
+                document.querySelector('.planner-badge').style.background = 'rgba(76, 201, 240, 0.2)';
+
+                let data = null;
+                document.querySelector('.executer-badge').textContent = 'Running';
+                document.querySelector('.executer-badge').style.background = 'rgba(247, 37, 133, 0.2)';
+                // Display SQL from response (if available)
+                for (let i = 0; i < steps.length; i++) {
+                    await delay(300);
+                    data = await getRequestStatus(data?.generated_sql || steps[i].description, steps[i].type);
+                    if (data) {
+                        if (steps[i].type.toUpperCase() === 'GENERATE_QUERY' && data.generated_sql) {
+                            await typeWriter(data.generated_sql, sqlOutput);
+                        } else if (steps[i].type.toUpperCase() === 'EXECUTE_QUERY' && data.results) {
+                            renderResults(data.results);
+                        }
+                    }
+                }
+                document.querySelector('.executer-badge').textContent = 'Complete';
+                document.querySelector('.executer-badge').style.background = 'rgba(76, 201, 240, 0.2)';
+            } else {
+                addMessage(`Error: ${plannerResponse.message}`, 'system');
+                document.querySelector('.planner-badge').textContent = 'Error';
+            }
+
+            isProcessing = false;
+        }
+
+        function addMessage(text, type) {
+            const div = document.createElement('div');
+            div.className = `message ${type}-message`;
+            div.textContent = text;
+            chatContainer.appendChild(div);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function resetPanels() {
+            plannerSteps.innerHTML = '';
+            sqlOutput.textContent = '-- Waiting for plan...';
+            resultsContainer.innerHTML = '<div class="empty-state">Waiting for execution...</div>';
+
+            // Status updates
+            document.querySelector('.planner-badge').textContent = 'Thinking';
+            document.querySelector('.planner-badge').style.background = 'rgba(247, 37, 133, 0.2)';
+
+            document.querySelector('.executer-badge').textContent = 'Idle';
+        }
+
+        async function runPlanner(input) {
+            const steps = planner.plan(input);
+
+            for (let i = 0; i < steps.length; i++) {
+                await delay(600); // Simulate thinking time
+                addStep(steps[i], i + 1);
+            }
+
+            await delay(500);
+            document.querySelector('.planner-badge').textContent = 'Complete';
+            document.querySelector('.planner-badge').style.background = 'rgba(76, 201, 240, 0.2)'; // Blueish success
+        }
+
+        function addStep(text, index) {
+            const div = document.createElement('div');
+            div.className = 'step-card';
+            div.innerHTML = `
+        <div class="step-title">Step ${index}</div>
+        <div class="step-desc">${text}</div>
+    `;
+            plannerSteps.appendChild(div);
+            // Trigger reflow for animation
+            void div.offsetWidth;
+
+            // Auto-scroll
+            plannerSteps.scrollTop = plannerSteps.scrollHeight;
+        }
+
+        async function runExecuter(input) {
+            document.querySelector('.executer-badge').textContent = 'Generating SQL';
+
+            await delay(500);
+            const sql = executer.generateSQL(input);
+
+            // Typewriter effect for SQL
+            await typeWriter(sql, sqlOutput);
+
+            document.querySelector('.executer-badge').textContent = 'Executing';
+            await delay(800); // Network delay
+
+            const results = await executer.execute(input);
+            renderResults(results);
+
+            document.querySelector('.executer-badge').textContent = 'Done';
+        }
+
+        async function runExecuterWithResponse(data) {
+            document.querySelector('.executer-badge').textContent = 'Processing Results';
+            await delay(500);
+
+            // Render the results from API response
+            renderResults(data);
+
+            document.querySelector('.executer-badge').textContent = 'Done';
+        }
+
+        function typeWriter(text, element) {
+            return new Promise(resolve => {
+                element.textContent = '';
+                let i = 0;
+                const speed = 15;
+
+                function type() {
+                    if (i < text.length) {
+                        element.textContent += text.charAt(i);
+                        i++;
+                        setTimeout(type, speed);
+                    } else {
+                        // Syntax highlighting mock (simple replacement)
+                        highlightSQL(element);
+                        resolve();
+                    }
+                }
+                type();
+            });
+        }
+
+        function highlightSQL(element) {
+            let html = element.textContent;
+            const keywords = ['SELECT', 'FROM', 'WHERE', 'AND', 'OR', 'ORDER BY', 'LIMIT', 'GROUP BY', 'SUM', 'COUNT'];
+
+            keywords.forEach(kw => {
+                const regex = new RegExp(`\\b${kw}\\b`, 'g');
+                html = html.replace(regex, `<span style="color: #ff79c6; font-weight: bold;">${kw}</span>`);
+            });
+
+            element.innerHTML = html;
+        }
+
+        function renderResults(data) {
+            if (!data || data.length === 0) {
+                resultsContainer.innerHTML = '<div class="empty-state">No results found.</div>';
+                return;
+            }
+
+            const table = document.createElement('table');
+            const headers = Object.keys(data[0]);
+
+            // Header
+            const thead = document.createElement('thead');
+            const trHead = document.createElement('tr');
+            headers.forEach(h => {
+                const th = document.createElement('th');
+                th.textContent = h;
+                trHead.appendChild(th);
+            });
+            thead.appendChild(trHead);
+            table.appendChild(thead);
+
+            // Body
+            const tbody = document.createElement('tbody');
+            data.forEach(row => {
+                const tr = document.createElement('tr');
+                headers.forEach(h => {
+                    const td = document.createElement('td');
+                    td.textContent = row[h];
+                    tr.appendChild(td);
+                });
+                tbody.appendChild(tr);
+            });
+            table.appendChild(tbody);
+
+            resultsContainer.innerHTML = '';
+            resultsContainer.appendChild(table);
+
+            // Add slide-in animation
+            table.style.animation = 'fadeIn 0.5s ease-out';
+        }
+
+        function delay(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        // API Functions
+        async function callPlannerAPI(userQuery) {
+            try {
+                const response = await fetch('/api/planner', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        user_input: userQuery
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                return data;
+            } catch (error) {
+                console.error('Error calling planner API:', error);
+                return {
+                    status: 'error',
+                    message: error.message
+                };
+            }
+        }
+
+        async function getRequestStatus(request, type) {
+            try {
+                if (type.toUpperCase() === 'GENERATE_QUERY') {
+                    const response1 = await fetch(`/api/generate_sql`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            request: request,
+                            type: type
+                        })
+                    });
+
+                    if (!response1.ok) {
+                        throw new Error(`HTTP error! status: ${response1.status}`);
+                    }
+
+                    const data = await response1.json();
+                    return data;
+                } else if (type.toUpperCase() === 'EXECUTE_QUERY') {
+                    const response2 = await fetch(`/api/execute_sql`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            sql_query: request.replace('```sql', '').replace('```', ''),
+                            type: type
+                        })
+                    });
+
+                    if (!response2.ok) {
+                        throw new Error(`HTTP error! status: ${response2.status}`);
+                    }
+
+                    const data = await response2.json();
+                    return data;
+                }
+            } catch (error) {
+                console.error('Error getting request status:', error);
+                return {
+                    status: 'error',
+                    message: error.message
+                };
+            }
+        }
+
+    </script>
+</body>
+
+</html>
