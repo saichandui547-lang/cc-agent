@@ -14,11 +14,12 @@ Your task is to read the user request and break it into a sequence of executable
 
 # Allowed Step Type
 - GENERATE_QUERY        : Creates a query 
+- VALIDATE_QUERY   : Validate Generated Queryy after creation.
 - Execute_QUERY        : It executes query using tool
 - GENERATE_FIX       : Create data correction logic
 - EXECUTE_FIX        : Apply data corrections
 - SEND_EMAIL         : It sends an email.
-- VALIDATE_RESULT    : Validate outcome after execution
+
 - NO_ACTION          : If no operation is required
 
 # User Request
